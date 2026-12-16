@@ -413,11 +413,11 @@ function showLogin(msg,cls){box.hidden=false;
     try{await FB.reset(e);showLogin('Mandei um e-mail para criar uma senha nova.','ok')}catch(err){showLogin('Não consegui mandar o e-mail agora.')}};
 }
 function showImport(msg){box.hidden=false;
-  body.innerHTML=`${bands}<p><b>Trazer seus dados do Claude</b></p><p>1. No Claude, abra a página <b>Exportar Rotina</b> que eu te mandei e toque em <b>Copiar meus dados</b>.<br>2. Volte aqui e toque em <b>Colar meus dados</b>.</p>${msg?`<p class="err">${esc(msg)}</p>`:''}
+  body.innerHTML=`${bands}<p><b>Trazer seus dados do Claude</b></p><p>1. No Claude, abra a Rotina de sempre, vá em <b>Leitura › Ajustes</b> e toque em <b>Copiar dados para o app próprio</b>.<br>2. Volte aqui e toque em <b>Colar meus dados</b>.</p>${msg?`<p class="err">${esc(msg)}</p>`:''}
   <button class="big" id="l-imp">Colar meus dados</button><button class="lnk" id="l-skip">Agora não</button>`;
   body.querySelector('#l-imp').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
     let data=null;try{data=JSON.parse(t)}catch(e){}
-    if(!data||!data.rotinaExport||!data.docs){showImport('Não encontrei os dados copiados. Copie de novo na página Exportar Rotina e tente outra vez.');return}
+    if(!data||!data.rotinaExport||!data.docs){showImport('Não encontrei os dados copiados. Copie de novo na Rotina do Claude e tente outra vez.');return}
     body.querySelector('#l-imp').disabled=true;body.querySelector('#l-imp').textContent='Trazendo…';
     for(const [p,d] of Object.entries(data.docs))await FB.doc(p).set(d);
     try{await navigator.clipboard.writeText('')}catch(e){}
