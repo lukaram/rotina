@@ -374,6 +374,18 @@ footer span{color:var(--mute);font-weight:600}
 
 .hrs{display:grid;gap:2px;margin-top:8px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#a6e05a 22%,var(--card));font-size:14.5px}
 .hrs span{color:var(--mute)}.hrs span.on{color:var(--ink);font-weight:700}
+.card:has([data-act=export]){display:none!important}
+#gsheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center}
+#gsheet.open{display:flex}
+#gsheet form{background:var(--bg);color:var(--ink);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;border-top:8px solid #ff8fcf}
+#gsheet h3{font-size:28px;font-weight:800}
+#gsheet .lb{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px;display:block}
+.gcard .rows li{align-items:center}
+.gidea{display:block;font-size:15.5px;margin-top:2px}
+.gst{flex:none;min-height:40px;padding:6px 12px;border-radius:20px;font:700 15px Barlow,sans-serif;border:2px solid #111;color:#111;background:#fff}
+.gst.s1{background:#ffdf3d}.gst.s2{background:#a6e05a}
+.gdone>summary{cursor:pointer;padding:10px 14px;font-weight:600;color:var(--mute)}
+.gmany{display:block;margin:0 14px 12px;min-height:40px}
 
 </style>
 </head>
@@ -712,8 +724,8 @@ function render(){
   if(sel)cards=[[sel,sel===tk?'HOJE':sel===tm?'AMANHÃ':''],[key(add(parse(sel),1)),key(add(parse(sel),1))===tk?'HOJE':'']];
   else if(inView||view===cur)cards=[[tk,'HOJE'],[tm,'AMANHÃ']];
   else cards=[[w.days[0].date,''],[w.days[1].date,'']];
-  h+=`<section data-s="hoje" id="foco">${strip(w,tk)}<h2>Foco nos próximos dias${sel?`<button class="pill" data-act="hoje">Voltar para hoje</button>`:''}</h2><div class="grid2">${cards.map(c=>dayCard(c[0],c[1])).join('')}</div></section>`;
-  h+=`<section data-s="listas"><h2>Mensagens & pendências${edit?`<button class="pill" data-act="addlist" data-w="${view}">+ lista</button>`:''}</h2><div class="grid2">${w.lists.map((l,i)=>`<div class="card list ${esc(l.color)}" data-drop="lists.${i}.items" data-w="${view}"><div class="hd">${edit?`<input data-w="${view}" data-p="lists.${i}.title" value="${esc(l.title)}"><button class="mini" data-act="color" data-w="${view}" data-p="lists.${i}" aria-label="Trocar cor">◐</button><button class="mini" data-act="del" data-w="${view}" data-p="lists.${i}" aria-label="Apagar lista">×</button>`:`<h3>${esc(l.title).toUpperCase()}</h3>`}</div><ul class="rows">${l.items.map((it,j)=>listRow(it,`lists.${i}.items.${j}`,view)).join('')}</ul>${quick(view,`lists.${i}.items`,'Adicionar…')}</div>`).join('')}${shopCard(w)}</div></section>`;
+  h+=`<section data-s="hoje" id="foco">${(()=>{let d=false;try{d=!!localStorage.getItem('rotina:exported')}catch(e){}return d?'':`<div class="card yel" style="margin-bottom:14px;border:3px solid #111"><div style="padding:14px"><b style="font:700 22px 'Barlow Condensed',sans-serif">Levar seus dados pro app próprio</b><p style="margin:6px 0 10px">1. Toque no botão preto abaixo.<br>2. Abra o app próprio e toque em <b>Colar meus dados</b>.</p><button class="big" data-act="export" style="width:100%">Copiar dados para o app próprio</button><p class="hint exp-st" style="padding-top:8px"></p><textarea class="exp-box" readonly style="display:none;width:100%;height:120px;margin-top:8px"></textarea></div></div>`})()}${strip(w,tk)}<h2>Foco nos próximos dias${sel?`<button class="pill" data-act="hoje">Voltar para hoje</button>`:''}</h2><div class="grid2">${cards.map(c=>dayCard(c[0],c[1])).join('')}</div></section>`;
+  h+=giftSection();h+=`<section data-s="listas"><h2>Mensagens & pendências${edit?`<button class="pill" data-act="addlist" data-w="${view}">+ lista</button>`:''}</h2><div class="grid2">${w.lists.map((l,i)=>`<div class="card list ${esc(l.color)}" data-drop="lists.${i}.items" data-w="${view}"><div class="hd">${edit?`<input data-w="${view}" data-p="lists.${i}.title" value="${esc(l.title)}"><button class="mini" data-act="color" data-w="${view}" data-p="lists.${i}" aria-label="Trocar cor">◐</button><button class="mini" data-act="del" data-w="${view}" data-p="lists.${i}" aria-label="Apagar lista">×</button>`:`<h3>${esc(l.title).toUpperCase()}</h3>`}</div><ul class="rows">${l.items.map((it,j)=>listRow(it,`lists.${i}.items.${j}`,view)).join('')}</ul>${quick(view,`lists.${i}.items`,'Adicionar…')}</div>`).join('')}${shopCard(w)}</div></section>`;
   const recent=recentMeals();
   h+=`<section data-s="comida"><h2>Cardápio da semana<small>toque num espaço para planejar</small></h2>
   <div class="card ora"><div class="hd"><h3>REFEIÇÕES</h3></div><div class="mplan"><span class="mh"></span><span class="mh">Almoço</span><span class="mh">Jantar</span>${w.days.map((d,i)=>{const dt=parse(d.date),cls=d.date===tk?'today':'';return `<div class="dl ${DC[i]} ${cls}"><b>${DN[i]}</b>${dt.getDate()}</div>${['alm','jan'].map(k=>`<button class="slot ${d[k]?'':'empty'} ${cls}" data-act="meal" data-w="${view}" data-p="${i}.${k}">${esc(d[k])||'planejar'}</button>`).join('')}`}).join('')}</div></div>
@@ -733,7 +745,7 @@ function render(){
   h+=`<section data-s="casa"><h2>Casa · próximos 14 dias<small>datas reais do calendário</small></h2><div class="hcal">${days.map(d=>{const dt=parse(d),i=(dt.getDay()+6)%7,x=H.dates[d],ts=houseTasks(d);
     return `<div class="hday ${DC[i]} ${x?.away?'away':''}"><div class="hd"><h3>${DN[i]} ${dt.getDate()} ${MN[dt.getMonth()]}${d===tk?' · hoje':''}</h3><button class="pill ${x?.away?'on':''}" data-act="away" data-p="${d}">${x?.away?'Fora de casa ✓':'Fora de casa?'}</button></div><ul class="rows">${ts.map(t=>taskLi(d,t)).join('')}</ul><button class="addb" style="min-height:40px;font-size:16px;margin-top:4px" data-act="hadd" data-p="${d}">+ tarefa neste dia</button></div>`}).join('')}</div></section>`;
   h+=`<section data-s="casa"><h2>Rotina fixa<small>repete toda semana</small></h2><div class="grid2">${['lav','fax'].map(kd=>`<div class="card ${kd==='lav'?'blu':'gre'} list"><div class="hd"><h3>${kd==='lav'?'LAVANDERIA':'FAXINA'}</h3></div><div class="rgrid">${DN.map((n,i)=>`<div class="dl">${n}</div><div class="chipz">${H.routine.filter(r=>r.kind===kd&&r.days.includes(i)).map(r=>`<button class="c" data-act="redit" data-p="${esc(r.id)}">${r.time?esc(r.time)+' ':''}${esc(r.text)}</button>`).join('')}<button class="c add" data-act="radd" data-p="${kd}.${i}" aria-label="Adicionar em ${DL[i]}">+</button></div>`).join('')}</div><p class="hint" style="padding-top:8px">Toque no + do dia para adicionar. Dá pra repetir a mesma tarefa em vários dias.</p></div>`).join('')}</div></section>`;}
-  h+=`<section data-s="notas"><h2>Ajustes</h2>${accountCard()}<div class="card bei sm"><div class="hd"><h3>DESLOCAMENTO</h3></div><div class="trk" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>Endereço de casa (código postal)<input id="cfg-home" value="${esc(CFG.home)}" placeholder="ex.: N1 …"></label><label>Endereço do trabalho<input id="cfg-work" value="${esc(CFG.work||'')}" placeholder="código postal"></label><label>Folga (min)<input id="cfg-margin" inputmode="numeric" value="${esc(CFG.margin)}"></label></div><p class="hint" style="padding-top:8px">O horário de saída é: hora do compromisso − tempo de transporte − folga.</p></div></section>`;
+  h+=`<section data-s="notas"><h2>Ajustes</h2>${accountCard()}<div class="card bei sm"><div class="hd"><h3>DESLOCAMENTO</h3></div><div class="trk" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>Endereço de casa (código postal)<input id="cfg-home" value="${esc(CFG.home)}" placeholder="ex.: N1 …"></label><label>Endereço do trabalho<input id="cfg-work" value="${esc(CFG.work||'')}" placeholder="código postal"></label><label>Folga (min)<input id="cfg-margin" inputmode="numeric" value="${esc(CFG.margin)}"></label></div><p class="hint" style="padding-top:8px">O horário de saída é: hora do compromisso − tempo de transporte − folga.</p></div><div class="card bei sm" style="margin-top:14px"><div class="hd"><h3>APP PRÓPRIO</h3></div><div style="padding:12px 14px"><button class="big" data-act="export">Copiar dados para o app próprio</button><p class="hint exp-st" style="padding-top:8px">Copia tudo (semanas, casa, sonhos, leitura, repetições e ajustes) pra você colar no app próprio em "Colar meus dados".</p><textarea class="exp-box" readonly style="display:none;width:100%;height:120px;margin-top:8px"></textarea></div></div></section>`;
   h+=`<section data-s="notas"><h2>Acompanhamento<small>preencha no cartão de cada dia</small></h2><div class="sum"><div class="card sm pin"><div class="hd"><h3>LEITURA</h3></div><p>${pg.length?pg.map(esc).join('<br>'):'—'}</p></div><div class="card sm blu"><div class="hd"><h3>PASSOS</h3></div><p>${steps?`<span class="big-n">${steps.toLocaleString('pt-BR')}</span><br><span class="st">na semana · média ${Math.round(steps/w.days.filter(d=>d.passos).length).toLocaleString('pt-BR')}/dia</span>`:'—'}</p></div><div class="card sm gre"><div class="hd"><h3>HIGHLIGHTS</h3></div><p>${hl.length?hl.map(esc).join('<br>'):'—'}</p></div></div></section>`;
   h+=`<footer>ROTINA / SEMANA ${wnum(view)}<span>${esc(fmtRange(w))} · ${esc(w.city||'Londres')}</span></footer>`;
   app.innerHTML=h;
@@ -793,6 +805,7 @@ app.addEventListener('click',e=>{
   if(a==='shopsug'){const r=sugg.list[+p],w=W[id];for(const f of r.falta||[])if(!w.shop.some(x=>x.text.toLowerCase()===f.toLowerCase()&&!x.done))w.shop.push({id:uid(),text:f,done:false});setStatus('Faltantes adicionados às compras');save(id);render();return}
   if(a==='prev'||a==='next'){shiftWeek(a==='prev'?-1:1);return}
   if(a==='cur'){view=wid(today());sel=null;render();return}
+  if(a==='export'){exportAll();return}
   if(a==='hoje'){view=wid(today());sel=null;render();document.getElementById('foco')?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a==='new'||a==='newblank'){createWeek(id,a==='newblank');return}
   const w=W[id];if(!w)return;
@@ -1141,6 +1154,45 @@ function mealLinks(id){const w=W[id];if(!w)return '';return `<div class="card pu
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-copy]');if(!a)return;try{const q=new URL(a.href).searchParams.get('q');if(q)navigator.clipboard?.writeText(q).catch(()=>{})}catch(err){}},true);
 function confirmLogout(){return window.confirm('Sair da conta neste aparelho? Seus dados continuam guardados na nuvem.')}
 function accountCard(){const u=window.RotinaFB?.user?.();return `<div class="card yel sm acct" style="margin-bottom:14px"><div class="hd"><h3>CONTA</h3></div>${u?`<p>Conectada como <b>${esc(u.email||'')}</b>. Seus dados ficam guardados só na sua conta e funcionam sem internet.</p><div class="acts"><button class="pill" data-act="reload">Atualizar o app</button><button class="pill" data-act="logout">Sair da conta</button></div>`:`<p>Sem conta conectada: salvando só neste aparelho.</p>`}</div>`}
+// ---- Presentes (own-app only): one list kept across weeks, in doc gifts/main ----
+let GF={items:[]};try{const c=localStorage.getItem('rotina:gifts');if(c)GF={items:[],...JSON.parse(c)}}catch(e){}
+let gfSub=false,gfDirty=false,gfT;const GST=['Ideia','Comprado','Entregue'],GOC=['Aniversário','Natal','Lembrancinha','Despedida','Bebê'];
+function watchGifts(){if(gfSub||!db)return;gfSub=true;db.doc('gifts/main').onSnapshot(s=>{if(s.exists&&!gfDirty){GF={items:[],...JSON.parse(JSON.stringify(s.data()))};try{localStorage.setItem('rotina:gifts',JSON.stringify(GF))}catch(e){}render()}},()=>{})}
+function saveGifts(){gfDirty=true;try{localStorage.setItem('rotina:gifts',JSON.stringify(GF))}catch(e){}clearTimeout(gfT);gfT=setTimeout(async()=>{if(db){try{await db.doc('gifts/main').set(GF);setStatus('Salvo')}catch(e){}}gfDirty=false},400)}
+const gDate=g=>g.date?fmtD(g.date)+(g.date<key(today())?' (passou)':''):'';
+function giftSection(){
+  const open=GF.items.filter(g=>(g.st|0)<2).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||String(a.who).localeCompare(String(b.who)));
+  const done=GF.items.filter(g=>(g.st|0)>=2);
+  const row=g=>`<li class="op gift ${(g.st|0)>=2?'done':''}" data-gopen="${esc(g.id)}"><span class="tx"><b>${esc(g.who||'—')}</b>${g.occ||g.date?`<small>${esc([g.occ,gDate(g)].filter(Boolean).join(' · '))}</small>`:''}${g.idea?`<span class="gidea">${esc(g.idea)}</span>`:'<span class="gidea" style="opacity:.55">ideia: toque pra escrever</span>'}</span><button class="gst s${g.st|0}" data-gst="${esc(g.id)}">${GST[g.st|0]}</button></li>`;
+  return `<section data-s="listas"><h2>Presentes<small>${open.length} pra resolver</small></h2><div class="card pin list gcard"><div class="hd"><h3>PRESENTES</h3></div><ul class="rows">${open.map(row).join('')||'<li class="st" style="padding:12px 14px">Nada ainda.</li>'}</ul><button class="addb" data-gnew="1">+ Presente</button><button class="pill gmany" data-gmany="1">Colar vários de uma vez</button>${done.length?`<details class="gdone"><summary>Entregues (${done.length})</summary><ul class="rows">${done.map(row).join('')}</ul></details>`:''}</div></section>`}
+const gsh=document.createElement('div');gsh.id='gsheet';gsh.innerHTML='<form autocomplete="off"></form>';document.body.appendChild(gsh);const gf=gsh.firstChild;let G=null;
+function openGift(id){const g=id?GF.items.find(x=>x.id===id):null;G=g?{...g}:{id:uid(),who:'',occ:'',date:'',idea:'',notes:'',st:0,isNew:true};drawGift();gsh.classList.add('open');if(!g)setTimeout(()=>gf.querySelector('#g-who')?.focus(),60)}
+function drawGift(){gf.innerHTML=`<h3>${G.isNew?'Novo presente':'Presente'}</h3>
+  <label><span class="lb">Pra quem</span><input id="g-who" value="${esc(G.who)}" placeholder="ex.: Carol, meu time"></label>
+  <div><span class="lb">Ocasião</span><div class="chips">${GOC.map(o=>`<button type="button" data-goc="${o}" class="${G.occ===o?'on':''}">${o}</button>`).join('')}</div><input id="g-occ" style="margin-top:8px" value="${esc(GOC.includes(G.occ)?'':G.occ)}" placeholder="ou escreva outra"></div>
+  <label><span class="lb">Data (opcional)</span><input type="date" id="g-date" value="${esc(G.date)}"></label>
+  <label><span class="lb">Ideia de presente</span><input id="g-idea" value="${esc(G.idea)}" placeholder="ex.: brigadeiro, sabonete Granado"></label>
+  <label><span class="lb">Notas (opcional)</span><textarea id="g-notes" rows="2">${esc(G.notes||'')}</textarea></label>
+  <div><span class="lb">Situação</span><div class="chips">${GST.map((s,i)=>`<button type="button" data-gs="${i}" class="${(G.st|0)===i?'on':''}">${s}</button>`).join('')}</div></div>
+  <div class="sacts">${G.isNew?'':'<button type="button" class="danger" data-gx="del">Apagar</button>'}<button type="button" class="pill" data-gx="cancel">Cancelar</button><button class="big" type="submit">Salvar</button></div>`}
+function readGift(){if(G?.many)return;const v=id=>gf.querySelector(id)?.value??'';G.who=v('#g-who').trim();const o=v('#g-occ').trim();if(o)G.occ=o;G.date=v('#g-date');G.idea=v('#g-idea').trim();G.notes=v('#g-notes').trim()}
+function closeGift(){gsh.classList.remove('open');G=null;render()}
+gf.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.type==='submit')return;readGift();
+  if(b.dataset.goc){G.occ=G.occ===b.dataset.goc?'':b.dataset.goc;drawGift();return}
+  if(b.dataset.gs!=null){G.st=+b.dataset.gs;drawGift();return}
+  if(b.dataset.gx==='cancel')return closeGift();
+  if(b.dataset.gx==='del'){GF.items=GF.items.filter(x=>x.id!==G.id);saveGifts();return closeGift()}});
+gf.addEventListener('submit',e=>{e.preventDefault();readGift();if(!G.who&&!G.idea){gf.querySelector('#g-who').focus();return}
+  const {isNew,...g}=G;const i=GF.items.findIndex(x=>x.id===g.id);if(i>=0)GF.items[i]=g;else GF.items.push(g);saveGifts();closeGift()});
+gsh.addEventListener('click',e=>{if(e.target===gsh)closeGift()});
+app.addEventListener('click',e=>{const s=e.target.closest('[data-gst]');if(s){e.stopPropagation();const g=GF.items.find(x=>x.id===s.dataset.gst);if(g){g.st=((g.st|0)+1)%3;saveGifts();render()}return}
+  if(e.target.closest('[data-gmany]')){openMany();return}const o=e.target.closest('[data-gopen]');if(o){openGift(o.dataset.gopen);return}if(e.target.closest('[data-gnew]'))openGift(null)},true);
+
+function openMany(){G={many:true};gf.innerHTML=`<h3>Colar vários</h3><p class="st" style="margin:0">Um presente por linha: pra quem — ocasião — ideia. Pode colar uma lista que eu te mandar.</p><textarea id="g-many" rows="8" style="font-size:16px"></textarea><div class="sacts"><button type="button" class="pill" data-gx="cancel">Cancelar</button><button class="big" type="submit">Adicionar</button></div>`;gsh.classList.add('open');setTimeout(()=>gf.querySelector('#g-many')?.focus(),60)}
+gf.addEventListener('submit',e=>{if(!G?.many)return;e.preventDefault();e.stopImmediatePropagation();
+  const lines=(gf.querySelector('#g-many').value||'').split('\n').map(l=>l.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean);
+  for(const l of lines){const [who,occ,...idea]=l.split(/\s+[—–-]\s+/);GF.items.push({id:uid(),who:(who||'').trim(),occ:(occ||'').trim(),date:'',idea:idea.join(' — ').trim(),notes:'',st:0})}
+  if(lines.length){saveGifts();setStatus(lines.length+' presente(s) adicionado(s)')}closeGift()},true);
 
 function shopCard(w){const view=wid(parse(w.start));return `<div class="card yel list" data-drop="shop" data-w="${view}"><div class="hd"><h3>COMPRAS</h3>${w.shop.some(x=>x.done)?`<button class="mini" data-act="clearshop" data-w="${view}" title="Tirar os comprados da lista" style="width:auto;padding:0 10px;font-size:14px">limpar</button>`:''}</div><ul class="rows">${w.shop.map((x,i)=>listRow(x,`shop.${i}`,view)).join('')}</ul>${quick(view,'shop','Adicionar à lista…')}<p class="hint">Comprou? Marque e o item entra na despensa.</p></div>`}
 function openRule(rid,k){const r=RP.rules.find(x=>x.id===rid);if(!r)return;const hm=String(r.time||'').match(/^(\d{1,2}:\d{2})(?:\s*[–-]\s*(\d{1,2}:\d{2}))?$/);
@@ -1168,6 +1220,17 @@ function ruleClick(b){readRule();const r=RP.rules.find(x=>x.id===S.rule);if(!r)r
   saveRepeat();closeSheet()}
 function ruleSubmit(){readRule();const r=RP.rules.find(x=>x.id===S.rule);if(!r)return closeSheet();if(!S.text.trim())return;
   if(S.tz==='BR')r.tz='BR';else delete r.tz;Object.assign(r,{text:S.text.trim(),time:S.t1?S.t1+(S.t2?'–'+S.t2:''):'',freq:S.freq,end:S.until||'',place:S.place.trim(),notes:S.notes.trim()});if(r.end)r.closed=false;saveRepeat();closeSheet()}
+async function exportAll(){const sts=[...document.querySelectorAll('.exp-st')],boxes=[...document.querySelectorAll('.exp-box')],say=m=>sts.forEach(x=>x.textContent=m);
+  if(!db){say('Sem conexão com os dados agora. Abra o app com internet e tente de novo.');return}
+  say('Juntando os dados…');
+  try{const docs={};const ws=await db.collection('weeks').get();for(const d of ws.docs){const id=d.id||d.ref?.id;if(id&&d.exists!==false)docs['weeks/'+id]=d.data()}
+    for(const p of ['config/main','house/main','dreams/main','books/main','repeat/main']){const g=await db.doc(p).get();if(g.exists)docs[p]=g.data()}
+    const txt=JSON.stringify({rotinaExport:1,at:new Date().toISOString(),docs});const n=Object.keys(docs).length;
+    let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+    if(!ok){const bx=boxes.find(x=>x.offsetParent!==null||x.closest('section.on'))||boxes[0];boxes.forEach(x=>{x.value=txt;x.style.display='block'});if(bx){bx.focus();bx.select();try{ok=document.execCommand('copy')}catch(e){}}}
+    if(ok){try{localStorage.setItem('rotina:exported','1')}catch(e){}}
+    say(ok?`✅ Copiado (${n} partes). Agora abra o app próprio e toque em "Colar meus dados".`:`Não consegui copiar sozinho. Toque e segure no quadro abaixo › Selecionar tudo › Copiar.`)}
+  catch(e){say('Erro ao juntar os dados: '+(e?.code||e?.message||e))}}
 function setTab(t){tab=t;try{localStorage.setItem('rotina:tab',t)}catch(e){}}
 tabsEl.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;setTab(b.dataset.tab);document.activeElement?.blur();needRender=false;render();window.scrollTo(0,0)});
 let lastDay=key(today());
@@ -1176,7 +1239,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const 
 render();
 (async()=>{
   try{db=await window.__rotinaReady}catch(e){db=null}
-  if(db){db.onSynced=()=>{if(!PEND.size)setStatus('Tudo sincronizado')};db.onError=e=>setStatus('Não consegui salvar na nuvem: '+(e?.code||'erro'))}
+  if(db){db.onSynced=()=>{if(!PEND.size)setStatus('Tudo sincronizado')};db.onError=e=>setStatus('Não consegui salvar na nuvem: '+(e?.code||'erro'));watchGifts()}
   dbState=db?'ok':'none';if(db){restorePend();flush()}watchWx();watchRepeat();watchCfg();watchHouse();watchDreams();watchBooks();
   sample=null;
   dict=null;
