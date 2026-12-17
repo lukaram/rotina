@@ -1190,7 +1190,7 @@ app.addEventListener('click',e=>{const s=e.target.closest('[data-gst]');if(s){e.
 
 function openMany(){G={many:true};gf.innerHTML=`<h3>Colar vários</h3><p class="st" style="margin:0">Um presente por linha: pra quem — ocasião — ideia. Pode colar uma lista que eu te mandar.</p><textarea id="g-many" rows="8" style="font-size:16px"></textarea><div class="sacts"><button type="button" class="pill" data-gx="cancel">Cancelar</button><button class="big" type="submit">Adicionar</button></div>`;gsh.classList.add('open');setTimeout(()=>gf.querySelector('#g-many')?.focus(),60)}
 gf.addEventListener('submit',e=>{if(!G?.many)return;e.preventDefault();e.stopImmediatePropagation();
-  const lines=(gf.querySelector('#g-many').value||'').split('\n').map(l=>l.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean);
+  const lines=(gf.querySelector('#g-many').value||'').split('\n').map(l=>l.replace(/^\s*[-•*\d.)]+\s*/,'').replace(/\s*[—–-]\s*$/,'').trim()).filter(Boolean);
   for(const l of lines){const [who,occ,...idea]=l.split(/\s+[—–-]\s+/);GF.items.push({id:uid(),who:(who||'').trim(),occ:(occ||'').trim(),date:'',idea:idea.join(' — ').trim(),notes:'',st:0})}
   if(lines.length){saveGifts();setStatus(lines.length+' presente(s) adicionado(s)')}closeGift()},true);
 
