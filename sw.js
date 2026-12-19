@@ -1,5 +1,5 @@
 // Rotina offline worker: keeps the app files on the phone so it opens without internet.
-const V='rotina-1797510930';
+const V='rotina-1797684695';
 const SHELL=['./','index.html','fb.js','config.js','manifest.webmanifest','icon-lk-192.png','icon-lk-512.png','apple-touch-icon-lk.png','fonts/7cHpv4kjgoGqM7E_Ass5ynghnQci.woff2','fonts/7cHpv4kjgoGqM7E_DMs5ynghnQ.woff2','fonts/7cHqv4kjgoGqM7E30-8s51ostz0rdg.woff2','fonts/7cHqv4kjgoGqM7E30-8s6Vostz0rdom9.woff2','fonts/7cHqv4kjgoGqM7E3_-gs51ostz0rdg.woff2','fonts/7cHqv4kjgoGqM7E3_-gs6Vostz0rdom9.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3bWuYMBYro.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B46r2z3jWuYMBYrp0xg.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3bWuYMBYro.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B47b1z3jWuYMBYrp0xg.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2','fonts/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3jWuYMBYrp0xg.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='rotina-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -386,6 +386,9 @@ footer span{color:var(--mute);font-weight:600}
 .gst.s1{background:#ffdf3d}.gst.s2{background:#a6e05a}
 .gdone>summary{cursor:pointer;padding:10px 14px;font-weight:600;color:var(--mute)}
 .gmany{display:block;margin:0 14px 12px;min-height:40px}
+#undo{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;background:#141414;color:#fff;border-radius:16px;padding:10px 10px 10px 18px;display:flex;gap:14px;align-items:center;font:600 17px Barlow,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#undo.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#undo button{background:#ffdf3d;color:#111;font:800 18px "Barlow Condensed",sans-serif;padding:10px 18px;border-radius:12px;min-height:44px}
 
 </style>
 </head>
@@ -1193,6 +1196,20 @@ gf.addEventListener('submit',e=>{if(!G?.many)return;e.preventDefault();e.stopImm
   const lines=(gf.querySelector('#g-many').value||'').split('\n').map(l=>l.replace(/^\s*[-•*\d.)]+\s*/,'').replace(/\s*[—–-]\s*$/,'').trim()).filter(Boolean);
   for(const l of lines){const [who,occ,...idea]=l.split(/\s+[—–-]\s+/);GF.items.push({id:uid(),who:(who||'').trim(),occ:(occ||'').trim(),date:'',idea:idea.join(' — ').trim(),notes:'',st:0})}
   if(lines.length){saveGifts();setStatus(lines.length+' presente(s) adicionado(s)')}closeGift()},true);
+// ---- Undo for deletions: snapshot before any delete, offer "Desfazer" for 10 s ----
+const DEL_SEL='[data-rs="delall"],[data-s="del"],[data-hs="del"],[data-ds="del"],[data-act="del"],[data-act="b-del"],[data-gx="del"],[data-act="clearfr"],[data-act="clearshop"]';
+const snapAll=()=>JSON.parse(JSON.stringify({RP,H,DR,BK,GF,W}));
+const toastEl=document.createElement('div');toastEl.id='undo';document.body.appendChild(toastEl);let undoT=null,undoSnap=null;
+document.addEventListener('click',e=>{const b=e.target.closest(DEL_SEL);if(!b)return;
+  if(b.dataset.rs==='delall'&&!window.confirm('Apagar esta repetição de todos os dias? (dá pra desfazer logo depois)')){e.preventDefault();e.stopImmediatePropagation();return}
+  const before=snapAll();setTimeout(()=>{const after=snapAll();const ch={};for(const k of ['RP','H','DR','BK','GF'])if(JSON.stringify(before[k])!==JSON.stringify(after[k]))ch[k]=before[k];
+    const wk={};for(const id of new Set([...Object.keys(before.W),...Object.keys(after.W)]))if(JSON.stringify(before.W[id])!==JSON.stringify(after.W[id])&&before.W[id])wk[id]=before.W[id];
+    if(!Object.keys(ch).length&&!Object.keys(wk).length)return;undoSnap={ch,wk};showUndo()},60)},true);
+function showUndo(){clearTimeout(undoT);toastEl.innerHTML='<span>Apagado.</span><button type="button">Desfazer</button>';toastEl.classList.add('on');undoT=setTimeout(()=>{toastEl.classList.remove('on');undoSnap=null},10000)}
+toastEl.addEventListener('click',e=>{if(!e.target.closest('button')||!undoSnap)return;const {ch,wk}=undoSnap;undoSnap=null;
+  if(ch.RP){RP=ch.RP;saveRepeat()}if(ch.H){H=ch.H;saveHouse()}if(ch.DR){DR=ch.DR;saveDreams()}if(ch.BK){BK=ch.BK;saveBooks()}if(ch.GF){GF=ch.GF;saveGifts()}
+  for(const id in wk){W[id]=wk[id];save(id)}
+  toastEl.classList.remove('on');setStatus('Desfeito');render()});
 
 function shopCard(w){const view=wid(parse(w.start));return `<div class="card yel list" data-drop="shop" data-w="${view}"><div class="hd"><h3>COMPRAS</h3>${w.shop.some(x=>x.done)?`<button class="mini" data-act="clearshop" data-w="${view}" title="Tirar os comprados da lista" style="width:auto;padding:0 10px;font-size:14px">limpar</button>`:''}</div><ul class="rows">${w.shop.map((x,i)=>listRow(x,`shop.${i}`,view)).join('')}</ul>${quick(view,'shop','Adicionar à lista…')}<p class="hint">Comprou? Marque e o item entra na despensa.</p></div>`}
 function openRule(rid,k){const r=RP.rules.find(x=>x.id===rid);if(!r)return;const hm=String(r.time||'').match(/^(\d{1,2}:\d{2})(?:\s*[–-]\s*(\d{1,2}:\d{2}))?$/);
