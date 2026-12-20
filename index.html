@@ -882,7 +882,7 @@ function drawSheet(){
   ${planBox()}
   <div><span class="lb">Onde? (opcional)</span><input id="s-place" autocomplete="off" value="${esc(S.place)}" placeholder="digite e escolha um lugar da lista"><div class="psug" id="sg-s-place"></div>
   ${S.place?`<div style="margin-top:10px"><span class="lb">Saindo de</span><div class="chips">${[['','Casa'],['work','Trabalho'],['*','Outro lugar']].map(([v,l])=>`<button type="button" data-from="${v}" class="${(v==='*'?S.fromOther:(!S.fromOther&&(S.from||'')===v))?'on':''}">${l}</button>`).join('')}</div>${S.fromOther?`<input id="s-from" autocomplete="off" style="margin-top:8px" value="${esc(S.from==='work'?'':S.from)}" placeholder="ex.: casa da mamãe, Morumbi, São Paulo"><div class="psug" id="sg-s-from"></div>`:''}${!S.fromOther&&!S.from?`<label class="saved">Casa (fica salvo)<input id="s-home" value="${esc(CFG.home||'')}" placeholder="código postal de casa"></label>`:''}${S.from==='work'&&!S.fromOther?`<label class="saved">Trabalho (fica salvo)<input id="s-work" value="${esc(CFG.work||'')}" placeholder="endereço ou código postal do trabalho"></label>`:''}</div>`:''}
-  ${S.place&&(S.hours||S.hBusy)?`<p class="hours">🕒 ${S.hBusy?'Procurando o horário de funcionamento…':'Aberto '+esc(S.hours)}</p>`:''}${S.place?`<div class="trow" style="margin-top:8px"><input id="s-travel" inputmode="numeric" value="${esc(S.travel)}" placeholder="min" style="flex:0 0 5em" aria-label="Minutos de transporte"><span>min de transporte</span>${sample?`<button type="button" class="pill" data-s="est">${S.est?'Estimando…':'Estimar'}</button>`:''}<a class="mapl" href="${esc(mapsUrl(S.place,S.from))}" target="_blank" rel="noopener">Maps ↗</a></div><span class="st">${S.estNote?esc(S.estNote)+' ':''}${!S.from&&!CFG.home?'Coloque o endereço de casa em Leitura › Ajustes. ':''}Confira no Maps e corrija se precisar: eu lembro desse tempo pra este trajeto.</span>`:''}</div>
+  ${S.place&&(S.hours||S.hBusy)?`<p class="hours">🕒 ${S.hBusy?'Procurando o horário de funcionamento…':'Aberto '+esc(S.hours)}</p>`:''}${S.place?`<div class="trow" style="margin-top:8px"><input id="s-travel" inputmode="numeric" value="${esc(S.travel)}" placeholder="min" style="flex:0 0 5em" aria-label="Minutos de transporte"><span>min de transporte</span>${true?`<button type="button" class="pill" data-s="est">${S.est?'Estimando…':'Estimar'}</button>`:''}<a class="mapl" href="${esc(mapsUrl(S.place,S.from))}" target="_blank" rel="noopener">Maps ↗</a></div><span class="st">${S.estNote?esc(S.estNote)+' ':''}${!S.from&&!CFG.home?'Coloque o endereço de casa em Leitura › Ajustes. ':''}Confira no Maps e corrija se precisar: eu lembro desse tempo pra este trajeto.</span>`:''}</div>
   <div class="sacts">${S.ii!=null?'<button type="button" class="danger" data-s="del">Apagar</button>':''}<button type="button" class="pill" data-s="cancel">Cancelar</button><button class="big" type="submit">Salvar</button></div>`;
 }
 function readSheet(){const g=x=>sf.querySelector(x);if(g('#s-until'))S.until=g('#s-until').value;if(g('#s-notes'))S.notes=g('#s-notes').value;if(g('#s-work')&&g('#s-work').value.trim()!==(CFG.work||'')){CFG.work=g('#s-work').value.trim();saveCfg()}if(g('#s-home')&&g('#s-home').value.trim()&&g('#s-home').value.trim()!==CFG.home){CFG.home=g('#s-home').value.trim();saveCfg()}if(g('#s-from')){const nf=g('#s-from').value.trim();if(nf!==S.from){S.from=nf;S.travel=CFG.places[tkey(S.place,nf)]||''}}if(g('#s-place')){const np=g('#s-place').value;if(pkey(np)!==pkey(S.place)){S.travel=CFG.places[tkey(np,S.from)]||''}S.place=np}if(g('#s-travel'))S.travel=g('#s-travel').value;if(g('#s-need'))S.need=g('#s-need').value;if(g('#s-text'))S.text=g('#s-text').value;if(g('#s-t1'))S.t1=g('#s-t1').value;if(g('#s-t2'))S.t2=g('#s-t2').value;if(g('#s-par'))S.parent=g('#s-par').value;if(g('#s-day'))S.newDate=g('#s-day').value}
@@ -899,7 +899,7 @@ sf.addEventListener('click',e=>{
   if(b.dataset.s==='clear'&&S.meal){W[S.id].days[S.di][S.k]='';save(S.id);closeSheet();return}
   if(b.dataset.pick||b.dataset.sgretry)return;
   if(b.dataset.tz){readSheet();S.tz=b.dataset.tz;drawSheet();return}
-  if(b.dataset.from!=null){readSheet();const v=b.dataset.from;if(v==='*'){S.fromOther=true;if(S.from==='work')S.from=''}else{S.fromOther=false;S.from=v}S.travel=CFG.places[tkey(S.place,S.from)]||'';S.estNote='';drawSheet();if(v==='*')setTimeout(()=>sf.querySelector('#s-from')?.focus(),30);else if(S.place&&!S.travel&&sample&&fromAddr(S.from))estimate();return}
+  if(b.dataset.from!=null){readSheet();const v=b.dataset.from;if(v==='*'){S.fromOther=true;if(S.from==='work')S.from=''}else{S.fromOther=false;S.from=v}S.travel=CFG.places[tkey(S.place,S.from)]||'';S.estNote='';drawSheet();if(v==='*')setTimeout(()=>sf.querySelector('#s-from')?.focus(),30);else if(S.place&&!S.travel&&fromAddr(S.from))estimate();return}
   if(b.dataset.slot!=null){S.slot=b.dataset.slot;drawSheet();if(S.slot==='@')setTimeout(()=>sf.querySelector('#s-t1')?.focus(),30);return}
   if(b.dataset.kind!=null){S.kind=b.dataset.kind;drawSheet();return}
   if(b.dataset.s==='cancel'){closeSheet();return}
@@ -910,7 +910,7 @@ sf.addEventListener('click',e=>{
 });
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 sf.addEventListener('click',e=>{const a=e.target.closest('a[data-ext]');if(!a||!S)return;readSheet();const p=planPrompt();a.href=a.dataset.ext+encodeURIComponent(p);try{navigator.clipboard?.writeText(p).catch(()=>{})}catch(err){}},true);
-sf.addEventListener('change',e=>{if((e.target.id==='s-place'||e.target.id==='s-from'||e.target.id==='s-work'||e.target.id==='s-home')&&S&&!S.meal&&!S.list){const before=S.place;readSheet();if(e.target.id==='s-place'&&S.place!==before){S.hours='';S.hoursFor=''}drawSheet();if(S.place&&!S.travel&&sample)estimate();if(e.target.id==='s-place'&&S.place&&S.hoursFor!==S.place)fetchHours()}});
+sf.addEventListener('change',e=>{if((e.target.id==='s-place'||e.target.id==='s-from'||e.target.id==='s-work'||e.target.id==='s-home')&&S&&!S.meal&&!S.list){const before=S.place;readSheet();if(e.target.id==='s-place'&&S.place!==before){S.hours='';S.hoursFor=''}drawSheet();if(S.place&&!S.travel)estimate();if(e.target.id==='s-place'&&S.place&&S.hoursFor!==S.place)fetchHours()}});
 let sgT=null;const sgCache={};
 function localPlaces(q){const ql=q.toLowerCase(),set=new Map();const addP=v=>{v=String(v||'').trim();if(v&&!set.has(v.toLowerCase()))set.set(v.toLowerCase(),v)};
   for(const wk in W){for(const d of W[wk]?.days||[])for(const it of d.items||[]){addP(it.place);if(it.from&&it.from!=='work')addP(it.from)}}
@@ -921,20 +921,21 @@ function sgShow(id,list,note,retry){const box=sf.querySelector('#sg-'+id);if(!bo
   const top=q.length>=2&&!/^https?:/i.test(q)&&(list?.length||note)?`<button type="button" data-pick="${esc(id)}" data-v="${esc(q)}" class="typed"><b>Usar “${esc(q)}”</b><small>do jeito que você escreveu</small></button><a class="mapsq" href="https://maps.apple.com/?q=${encodeURIComponent(q)}${near?'&near='+encodeURIComponent('London, UK'):''}" target="_blank" rel="noopener">Procurar no Maps do iPhone ↗</a><span class="st" style="display:block">Achou lá? No Maps toque em Compartilhar › Copiar e cole aqui no campo: eu pego o nome e o endereço.</span>`:'';
   box.innerHTML=top+(note?`<p class="st">${esc(note)}</p>`:'')+(retry?`<button type="button" data-sgretry="${esc(id)}" class="typed"><b>🔎 Buscar lugares</b><small>toque pra procurar de novo</small></button>`:'')+(list||[]).map(x=>`<button type="button" data-pick="${esc(id)}" data-v="${esc(x.v)}"><b>${esc(x.n)}</b><small>${esc(x.a||'')}</small></button>`).join('')}
 let sgWeb=null;
+const pLL=new Map();// picked place text -> [lon,lat]
 async function placeSearch(id,q){
   // Live place search (Photon, OpenStreetMap data, free, no key). Results near London,
   // or near São Paulo when the trip starts in Brazil / the phone is in Brazil.
   const br=/s[ãa]o paulo|\bsp\b|brasil|brazil|rio de janeiro|\brj\b/i;
-  const inBR=id==='s-from'?(HERE==='BR'||br.test(q)):(S.from&&S.from!=='work'?br.test(S.from)||HERE==='BR':false);
+  const inBR=br.test(q)||(id==='s-place'&&S.from&&S.from!=='work'&&br.test(S.from))||(HERE==='BR'&&!/london|londres/i.test(q));
   const [la,lo]=inBR?[-23.55,-46.63]:[51.51,-0.12];
   const ck=id+'|'+inBR+'|'+q.toLowerCase(),loc=localPlaces(q);if(sgCache[ck]){sgShow(id,[...loc,...sgCache[ck]]);return}
   if(!navigator.onLine){sgShow(id,loc,'Sem internet: a busca de lugares volta quando conectar.');return}
   if(window.ROTINA_PLACES_KEY){try{const L=await googlePlaces(q,la,lo);sgCache[ck]=L;const inp=sf.querySelector('#'+id);if(inp&&inp.value.trim()===q)sgShow(id,[...loc,...L],L.length||loc.length?'':'Nada encontrado. Pode deixar como está.');return}catch(e){}}
-  try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${la}&lon=${lo}&limit=6&location_bias_scale=0.5`);
+  try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${la}&lon=${lo}&limit=6&zoom=11&location_bias_scale=0.1`);
     const j=await r.json();const seen=new Set();
     const L=(j.features||[]).map(f=>{const p=f.properties||{};const street=[p.street,p.housenumber].filter(Boolean).join(' ');
       const n=p.name||street||p.postcode||'';const a=[p.name?street:'',p.district||p.locality,p.postcode,p.city||p.county,p.country].filter(Boolean).join(', ');
-      return {n,a,v:[n,p.postcode,p.city].filter(Boolean).filter((x,i,arr)=>arr.indexOf(x)===i).join(', ')}}).filter(x=>x.n&&!seen.has(x.v)&&seen.add(x.v)).slice(0,5);
+      const v=[n,p.housenumber&&p.name?'':'',p.postcode,p.city].filter(Boolean).filter((x,i,arr)=>arr.indexOf(x)===i).join(', ');if(f.geometry?.coordinates)pLL.set(v,f.geometry.coordinates);return {n,a,v}}).filter(x=>x.n&&!seen.has(x.v)&&seen.add(x.v)).slice(0,5);
     sgCache[ck]=L;const inp=sf.querySelector('#'+id);if(inp&&inp.value.trim()===q)sgShow(id,[...loc,...L],L.length||loc.length?'':'Nada encontrado. Pode deixar como está.')}
   catch(e){sgShow(id,loc,loc.length?'':'Não consegui buscar agora. Pode escrever o lugar mesmo.')}}
 
@@ -966,13 +967,25 @@ function parseMapsPaste(t){t=String(t||'');const um=t.match(/https?:\/\/(?:maps\
   return {name:name.trim(),addr:addr.trim(),url}}
 sf.addEventListener('input',e=>{const id=e.target.id;if((id==='s-place'||id==='s-from')&&S){const pm=parseMapsPaste(e.target.value);if(pm){if(pm.name){e.target.value=[pm.name,pm.addr].filter(Boolean).join(', ');if(id==='s-place')S.mapsUrl=pm.url;sgShow(id,[]);delete lastSg[id];e.target.dispatchEvent(new Event('change',{bubbles:true}))}else{sgShow(id,[],'Esse link do Maps não traz o nome. Copie pelo botão Compartilhar › Copiar, ou digite o nome.')}return}}if((id!=='s-place'&&id!=='s-from')||!S||S.meal||S.list)return;clearTimeout(sgT);const q=e.target.value.trim();if(q.length<2){sgShow(id,[]);return}const loc=localPlaces(q);if(q.length<3){sgShow(id,loc,loc.length?'':' ');return}sgShow(id,loc,'🔎 Procurando lugares…');sgT=setTimeout(()=>placeSearch(id,q),450)});
 sf.addEventListener('focusin',e=>{const id=e.target.id;if(id==='s-place'||id==='s-from')setTimeout(()=>e.target.scrollIntoView({block:'start',behavior:'smooth'}),350)});
+async function geoFind(q,inBR){// first Photon hit near London or São Paulo -> [lon,lat]
+  if(pLL.has(q))return pLL.get(q);const [la,lo]=inBR?[-23.55,-46.63]:[51.51,-0.12];
+  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${la}&lon=${lo}&limit=1&zoom=11&location_bias_scale=0.1`);const j=await r.json();const c=j.features?.[0]?.geometry?.coordinates;if(c)pLL.set(q,c);return c||null}
 async function estimate(){
-  if(!sample||!S||S.est||!S.place)return;S.est=true;drawSheet();
-  try{const r=await sample.json(lon(S.from)?`Estime o tempo típico de porta a porta, em minutos, de transporte público em Londres (metrô, ônibus, trem e caminhada) saindo de ${fromAddr(S.from)||'London'} até "${S.place}" em Londres. Se o lugar for ambíguo, assuma o mais provável em Londres. Responda SOMENTE com JSON: {"min":numero,"onde":"nome do lugar que você assumiu, curto"}`:`Estime o tempo típico de porta a porta, em minutos, saindo de "${S.from}" até "${S.place}". Os dois lugares ficam provavelmente na mesma cidade (deduza qual pelos nomes; pode ser fora do Reino Unido, por exemplo São Paulo). Use o meio mais comum para o trajeto (carro/táxi se for curto ou se não houver bom transporte público). Responda SOMENTE com JSON: {"min":numero,"onde":"destino que você assumiu, com cidade, curto","modo":"como"}`,{modelTier:'quick'});
-    if(S&&r&&+r.min){S.travel=String(Math.round(+r.min));S.estNote=`Estimativa do Claude${r.onde?' ('+String(r.onde)+(r.modo?', '+String(r.modo):'')+')':''}.`}}
-  catch(e){if(S)S.estNote='Não consegui estimar agora.';if(e?.code==='not_granted')sample=null}
-  if(S){S.est=false;drawSheet()}
-}
+  // Travel time without Claude: TfL Journey Planner in London (real public transport), OSRM driving time elsewhere.
+  if(!S||S.est||!S.place)return;const from=fromAddr(S.from);if(!from){S.estNote='Diga de onde você sai para eu calcular.';drawSheet();return}
+  if(!navigator.onLine){S.estNote='Sem internet: calculo quando conectar.';drawSheet();return}
+  S.est=true;drawSheet();const place=S.place,fk=S.from;
+  const br=/s[ãa]o paulo|\bsp\b|brasil|brazil|rio de janeiro|\brj\b|morumbi|pinheiros|jardins|moema|itaim/i;
+  const inBR=!lon(fk)&&(br.test(place+' '+from)||HERE==='BR');
+  try{let min=null,note='';
+    const inUK=c=>c&&c[1]>49&&c[1]<61&&c[0]>-9&&c[0]<3;
+    if(lon(fk)&&!inBR){const to=await geoFind(place,false);if(!inUK(to))throw new Error('far');const fr=/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(from.trim())?from.replace(/\s+/g,''):(c=>c?c[1]+','+c[0]:null)(await geoFind(from,false));
+      if(to&&fr){const r=await fetch(`https://api.tfl.gov.uk/Journey/JourneyResults/${encodeURIComponent(fr)}/to/${to[1]},${to[0]}`);const j=await r.json();const ds=(j.journeys||[]).map(x=>x.duration).filter(Boolean);if(ds.length){min=Math.min(...ds);note='Pelo planejador da TfL (transporte público agora).'}}}
+    if(min==null){const a=await geoFind(from,inBR),b=await geoFind(place,inBR);
+      if(a&&b){const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=false`);const j=await r.json();const sec=j.routes?.[0]?.duration;if(sec){min=Math.round(sec/60*1.3+5);note='Estimativa de carro/táxi, com uma folga para trânsito.'}}}
+    if(S&&S.place===place&&S.from===fk){if(min!=null){S.travel=String(min);S.estNote=note}else S.estNote='Não achei esse endereço para calcular. Confira no Maps e escreva os minutos.'}}
+  catch(e){if(S&&S.place===place&&S.from===fk)S.estNote=e?.message==='far'?'Esse lugar fica longe de casa: escolha de onde você sai em "Saindo de".':'Não consegui calcular agora. Confira no Maps e escreva os minutos.'}
+  if(S){S.est=false;drawSheet();if(S.place&&(S.place!==place||S.from!==fk)&&!S.travel)estimate()}}
 sf.addEventListener('submit',e=>{
   e.preventDefault();if(S?.rule){ruleSubmit();return}if(S?.dream){dreamSubmit();return}
   if(S?.house){houseSubmit();return}readSheet();const w=W[S.id];const text=S.text.trim();
