@@ -637,14 +637,20 @@ function moonTag(k,short){const m=moonOn(k);if(!m)return '';return `<span class=
 let WX={d:{},updated:''};
 try{const c=localStorage.getItem('rotina:wx');if(c)WX={d:{},...JSON.parse(c)}}catch(e){}
 let wxSub=false;
-async function fetchWx(){try{
-  const u='https://api.open-meteo.com/v1/forecast?latitude=51.507&longitude=-0.128&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=precipitation_probability&timezone=Europe%2FLondon&forecast_days=14';
+// Weather for where the phone is: GPS if allowed, otherwise the phone's time zone (São Paulo or London).
+const TZPOS={'America/Sao_Paulo':[-23.55,-46.63],'Europe/London':[51.507,-0.128]};
+function wxPos(){return new Promise(res=>{const fb=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('rotina:wxpos')||'null')}catch(e){}
+    const tzp=TZPOS[HERE_TZ]||(HERE==='BR'?TZPOS['America/Sao_Paulo']:TZPOS['Europe/London']);res(c&&c.tz===HERE_TZ?c.p:tzp)};
+  if(!navigator.geolocation)return fb();
+  navigator.geolocation.getCurrentPosition(p=>{const v=[+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2)];try{localStorage.setItem('rotina:wxpos',JSON.stringify({p:v,tz:HERE_TZ}))}catch(e){}res(v)},fb,{maximumAge:3*3600e3,timeout:8000,enableHighAccuracy:false})})}
+async function fetchWx(){try{const [la,lo]=await wxPos();
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=precipitation_probability&timezone=auto&forecast_days=14`;
   const r=await fetch(u);if(!r.ok)return;const j=await r.json();const d={},hrs={};
   j.daily.time.forEach((t,i)=>{d[t]={max:j.daily.temperature_2m_max[i],min:j.daily.temperature_2m_min[i],rain:j.daily.precipitation_probability_max[i]||0}});
   j.hourly.time.forEach((t,i)=>{if((j.hourly.precipitation_probability[i]||0)>=50){const k=t.slice(0,10),h=+t.slice(11,13);if(h>=7&&h<=22)(hrs[k]=hrs[k]||[]).push(h)}});
   for(const k in hrs)if(d[k]){const a=hrs[k];d[k].rh=a.length>=12?'o dia todo':a[0]+'h–'+(a[a.length-1]+1)+'h'}
-  WX={d,updated:new Date().toISOString()};try{localStorage.setItem('rotina:wx',JSON.stringify(WX))}catch(e){}render()}catch(e){}}
-function watchWx(){if(wxSub)return;wxSub=true;fetchWx();setInterval(fetchWx,3*3600e3);window.addEventListener('online',fetchWx)}
+  WX={d,updated:new Date().toISOString(),at:[la,lo]};try{localStorage.setItem('rotina:wx',JSON.stringify(WX))}catch(e){}render()}catch(e){}}
+function watchWx(){if(wxSub)return;wxSub=true;fetchWx();setInterval(fetchWx,3*3600e3);window.addEventListener('online',fetchWx);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Date.parse(WX.updated||0)>3600e3)fetchWx()})}
 
 const WXURL='weather://open';
 function wxChip(k){const x=WX.d?.[k];if(!x||x.max==null)return '';const r=+x.rain||0;return `<i class="wbr"></i><a class="wx ${r>=50?'rain':''}" href="${WXURL}" target="_blank" rel="noopener" title="Abrir o app Tempo">${Math.round(x.max)}° / ${Math.round(x.min)}°${r?` · ☂ ${r}%${x.rh?' '+esc(x.rh):''}`:''}</a>`}
