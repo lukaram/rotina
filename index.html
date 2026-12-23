@@ -386,9 +386,9 @@ footer span{color:var(--mute);font-weight:600}
 .gst.s1{background:#ffdf3d}.gst.s2{background:#a6e05a}
 .gdone>summary{cursor:pointer;padding:10px 14px;font-weight:600;color:var(--mute)}
 .gmany{display:block;margin:0 14px 12px;min-height:40px}
-#undo{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;background:#141414;color:#fff;border-radius:16px;padding:10px 10px 10px 18px;display:flex;gap:14px;align-items:center;font:600 17px Barlow,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#undo{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 24px);transform:translate(-50%,20px);bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;background:#141414;color:#fff;border-radius:16px;padding:10px 10px 10px 18px;display:flex;gap:14px;align-items:center;font:600 17px Barlow,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #undo.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-#undo button{background:#ffdf3d;color:#111;font:800 18px "Barlow Condensed",sans-serif;padding:10px 18px;border-radius:12px;min-height:44px}
+#undo button{flex:none;white-space:nowrap;background:#ffdf3d;color:#111;font:800 18px "Barlow Condensed",sans-serif;padding:10px 18px;border-radius:12px;min-height:44px}
 
 </style>
 </head>
@@ -532,12 +532,12 @@ try{const c=localStorage.getItem('rotina:repeat');if(c)RP={rules:[],...JSON.pars
 let rpSub=false,rpDirty=false,rpT;
 function watchRepeat(){if(rpSub||!db)return;rpSub=true;db.doc('repeat/main').onSnapshot(s=>{if(s.exists&&!rpDirty&&!PEND.has('repeat/main')){RP={rules:[],...JSON.parse(JSON.stringify(s.data()))};try{localStorage.setItem('rotina:repeat',JSON.stringify(RP))}catch(e){}render()}},()=>{})}
 function saveRepeat(){rpDirty=true;try{localStorage.setItem('rotina:repeat',JSON.stringify(RP))}catch(e){}clearTimeout(rpT);rpT=setTimeout(async()=>{{setStatus('Salvando…');try{await cset('repeat/main',()=>RP);setStatus('Salvo')}catch(e){showOff()}}rpDirty=false},500)}
-const FREQ={d:'todo dia',w:'toda semana','2w':'a cada 2 semanas',m:'todo mês'};
-const FUNIT={d:['dia','dias'],w:['semana','semanas'],'2w':['vez','vezes'],m:['mês','meses']};
+const FREQ={d:'todo dia',wd:'dias de semana',w:'toda semana','2w':'a cada 2 semanas',m:'todo mês'};
+const FUNIT={d:['dia','dias'],wd:['dia','dias'],w:['semana','semanas'],'2w':['vez','vezes'],m:['mês','meses']};
 const dd=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
-function occurs(r,k){if(k<r.start||(r.end&&k>r.end)||r.skip?.[k])return false;const n=dd(r.start,k);
+function occurs(r,k){if(k<r.start||(r.end&&k>r.end)||r.skip?.[k]||(r.nomoon&&moonOn(k)))return false;const n=dd(r.start,k);if(r.freq==='wd')return parse(k).getDay()%6!==0;
   if(r.freq==='d')return true;if(r.freq==='w')return n%7===0;if(r.freq==='2w')return n%14===0;if(r.freq==='m')return parse(k).getDate()===parse(r.start).getDate();return false}
-function stepR(r,k){const d=parse(k);if(r.freq==='d')return key(add(d,1));if(r.freq==='w')return key(add(d,7));if(r.freq==='2w')return key(add(d,14));const m=new Date(d.getFullYear(),d.getMonth()+1,parse(r.start).getDate());return key(m)}
+function stepR(r,k){const d=parse(k);if(r.freq==='d'||r.freq==='wd')return key(add(d,1));if(r.freq==='w')return key(add(d,7));if(r.freq==='2w')return key(add(d,14));const m=new Date(d.getFullYear(),d.getMonth()+1,parse(r.start).getDate());return key(m)}
 function lastOcc(r){if(!r.end)return null;let k=r.start,last=null,n=0;while(k<=r.end&&n<1000){if(occurs(r,k)||(r.skip?.[k]))last=k;k=stepR(r,k);n++}return last}
 function countOcc(r){if(!r.end)return 0;let k=r.start,n=0,g=0;while(k<=r.end&&g<1000){n++;k=stepR(r,k);g++}return n}
 function rulesOn(k){const out=[];for(const r of RP.rules){if(occurs(r,k)){const lo=lastOcc(r);out.push({r,k,last:lo===k,n:countOcc(r)})}else if(r.end&&!r.closed){const lo=lastOcc(r);if(lo&&stepR(r,lo)===k)out.push({r,k,after:true,n:countOcc(r),lo})}}return out}
@@ -716,7 +716,7 @@ function render(){
   needRender=false;
   watch(view);
   const w=W[view],tk=key(today()),tm=key(add(today(),1)),cur=wid(today());
-  const navH=`<div class="nav"><button class="pill ic" data-act="prev" aria-label="Semana anterior">‹</button><button class="pill" data-act="cur" ${view===cur?'disabled style="opacity:.35"':''}>Hoje</button><button class="pill ic" data-act="next" aria-label="Próxima semana">›</button><button class="pill ic" data-act="zoom-" aria-label="Diminuir tamanho" style="font-size:14px">A−</button><button class="pill ic" data-act="zoom+" aria-label="Aumentar tamanho" style="font-size:19px">A+</button><button class="pill ${edit?'on':''}" data-act="edit">${edit?'Pronto':'Editar'}</button><span class="st" id="st">${esc(status)}</span></div>`;
+  const navH=`<div class="nav"><button class="pill ic" data-act="prev" aria-label="Semana anterior">‹</button><button class="pill" data-act="cur" ${view===cur?'disabled style="opacity:.35"':''}>Hoje</button><button class="pill ic" data-act="next" aria-label="Próxima semana">›</button><button class="pill ic" data-act="zoom-" aria-label="Diminuir tamanho" style="font-size:14px">A−</button><button class="pill ic" data-act="zoom+" aria-label="Aumentar tamanho" style="font-size:19px">A+</button><button class="pill ${edit?'on':''}" data-act="edit">${edit?'Pronto':'Editar'}</button><button class="pill" data-agpaste="1">Colar entradas</button><span class="st" id="st">${esc(status)}</span></div>`;
   let h=`<header><h1>ROTINA</h1><div class="wk"><b>SEMANA ${wnum(view)}</b><b>${esc(fmtRange(w||{start:key(monOf(view))})).toUpperCase()}</b><span>${esc(w?.city||'Londres')} · planejamento semanal</span>${navH}</div></header>`;
   if(!w){
     const mon=monOf(view),pseudo={days:[...Array(7)].map((_,i)=>({date:key(add(mon,i))}))};
@@ -881,7 +881,7 @@ function drawSheet(){
   <div><span class="lb">Quando</span><div class="chips">${SLOTS.map(([v,l])=>`<button type="button" data-slot="${esc(v)}" class="${S.slot===v?'on':''}">${l}</button>`).join('')}</div>
   ${S.slot==='@'?`<div class="trow" style="margin-top:10px"><input type="time" id="s-t1" value="${esc(S.t1)}" aria-label="Começa"><span>até</span><input type="time" id="s-t2" value="${esc(S.t2)}" aria-label="Termina (opcional)"></div><span class="st">O "até" é opcional.</span>${tzChips(S.tz)}`:''}</div>
   <div><span class="lb">Dia</span><select id="s-day">${[-1,0,1,2].map(o=>{const wk=wid(add(parse(w.start),o*7)),ww=W[wk];watch(wk);if(!ww)return o>0?`<option disabled>Semana ${wnum(wk)} (crie a semana primeiro)</option>`:'';return `<optgroup label="Semana ${wnum(wk)}">${ww.days.map((x,j)=>`<option value="${x.date}" ${x.date===w.days[S.di].date?'selected':''}>${DL[j]} ${parse(x.date).getDate()} ${MN[parse(x.date).getMonth()]}</option>`).join('')}</optgroup>`}).join('')}</select></div>
-  <div><span class="lb">Repetir</span><div class="chips">${[['','Não'],['d','Todo dia'],['w','Toda semana'],['2w','A cada 2 semanas'],['m','Todo mês']].map(([v,l])=>`<button type="button" data-rep="${v}" class="${(S.rep||'')===v?'on':''}">${l}</button>`).join('')}</div>${S.rep?`<label style="display:block;margin-top:8px"><span class="lb">Até quando? (opcional)</span><input type="date" id="s-until" value="${esc(S.until||'')}"></label><span class="st">Com data final, aviso na última vez e lembro na semana seguinte, caso precise renovar.</span>`:''}</div>
+  <div><span class="lb">Repetir</span><div class="chips">${[['','Não'],['d','Todo dia'],['wd','Dias de semana'],['w','Toda semana'],['2w','A cada 2 semanas'],['m','Todo mês']].map(([v,l])=>`<button type="button" data-rep="${v}" class="${(S.rep||'')===v?'on':''}">${l}</button>`).join('')}</div>${S.rep?`<label style="display:block;margin-top:8px"><span class="lb">Até quando? (opcional)</span><input type="date" id="s-until" value="${esc(S.until||'')}"></label><span class="st">Com data final, aviso na última vez e lembro na semana seguinte, caso precise renovar.</span>${moonChip()}`:''}</div>
   <div><span class="lb">Destaque</span><div class="chips"><button type="button" data-kind="" class="${S.kind===''?'on':''}">Normal</button><button type="button" data-kind="star" class="${S.kind==='star'?'on':''}">★ Destaque do dia</button></div></div>
   ${S.kind!=='star'&&mains.length?`<div><span class="lb">Faz parte de outro item? (opcional)</span><select id="s-par"><option value="">Não, é um item próprio</option>${mains.map(([x])=>`<option value="${esc(x.id)}" ${S.parent===x.id?'selected':''}>${esc((x.time?x.time+' · ':'')+x.text)}</option>`).join('')}</select></div>`:''}
   <label><span class="lb">Notas (opcional)</span><textarea id="s-notes" rows="2" placeholder="ex.: dia de greve, ir de Heathrow Express">${esc(S.notes)}</textarea></label>
@@ -999,7 +999,7 @@ sf.addEventListener('submit',e=>{
   if(S.meal){w.days[S.di][S.k]=text;for(const f of S.need.split(',').map(x=>x.trim()).filter(Boolean))if(!w.shop.some(x=>x.text.toLowerCase()===f.toLowerCase()&&!x.done))w.shop.push({id:uid(),text:f,done:false});save(S.id);closeSheet();return}
   if(S.list){const [o,k]=walk(w,S.path);o[k].text=text;save(S.id);closeSheet();return}
   const time=S.slot==='@'?(S.t1?S.t1+(S.t2?'–'+S.t2:''):S.free):S.slot;
-  if(S.rep){const start=S.newDate||w.days[S.di].date;RP.rules.push({id:uid(),text,time,...(S.slot==='@'&&S.tz==='BR'?{tz:'BR'}:{}),place:(S.place||'').trim(),notes:(S.notes||'').trim(),kind:S.kind==='star'?'star':'',freq:S.rep,start,end:S.until||'',done:{},skip:{}});
+  if(S.rep){const start=S.newDate||w.days[S.di].date;RP.rules.push({id:uid(),text,time,...(S.slot==='@'&&S.tz==='BR'?{tz:'BR'}:{}),place:(S.place||'').trim(),notes:(S.notes||'').trim(),kind:S.kind==='star'?'star':'',freq:S.rep,start,end:S.until||'',done:{},skip:{},...(S.nomoon?{nomoon:true}:{})});
     if(S.ii!=null){w.days[S.di].items.splice(S.ii,1);save(S.id)}saveRepeat();closeSheet();return}
   const kind=S.kind==='star'?'star':(S.parent?'sub':'');
   let item={id:uid(),done:false},kids=[];
@@ -1224,22 +1224,60 @@ document.addEventListener('click',e=>{const b=e.target.closest(DEL_SEL);if(!b)re
   const before=snapAll();setTimeout(()=>{const after=snapAll();const ch={};for(const k of ['RP','H','DR','BK','GF'])if(JSON.stringify(before[k])!==JSON.stringify(after[k]))ch[k]=before[k];
     const wk={};for(const id of new Set([...Object.keys(before.W),...Object.keys(after.W)]))if(JSON.stringify(before.W[id])!==JSON.stringify(after.W[id])&&before.W[id])wk[id]=before.W[id];
     if(!Object.keys(ch).length&&!Object.keys(wk).length)return;undoSnap={ch,wk};showUndo()},60)},true);
-function showUndo(){clearTimeout(undoT);toastEl.innerHTML='<span>Apagado.</span><button type="button">Desfazer</button>';toastEl.classList.add('on');undoT=setTimeout(()=>{toastEl.classList.remove('on');undoSnap=null},10000)}
+function showUndo(msg){clearTimeout(undoT);toastEl.innerHTML=`<span>${esc(msg||'Apagado.')}</span><button type="button">Desfazer</button>`;toastEl.classList.add('on');undoT=setTimeout(()=>{toastEl.classList.remove('on');undoSnap=null},10000)}
 toastEl.addEventListener('click',e=>{if(!e.target.closest('button')||!undoSnap)return;const {ch,wk}=undoSnap;undoSnap=null;
   if(ch.RP){RP=ch.RP;saveRepeat()}if(ch.H){H=ch.H;saveHouse()}if(ch.DR){DR=ch.DR;saveDreams()}if(ch.BK){BK=ch.BK;saveBooks()}if(ch.GF){GF=ch.GF;saveGifts()}
   for(const id in wk){W[id]=wk[id];save(id)}
   toastEl.classList.remove('on');setStatus('Desfeito');render()});
+// ---- Colar entradas: many agenda lines at once (own app only) ----
+// Line: "24/12 05:00 Correr 5 km @ Parque // notas"  ·  "24/12 17:00–18:00 Missa"  ·  "28/12 Café com Tory (horário a confirmar)"
+// A line starting with "-" becomes a sub-item of the line above.
+function parseAgenda(txt){const out=[];let last=null;const now=today(),Y=now.getFullYear();
+  for(let raw of String(txt||'').split('\n')){const l=raw.trim();if(!l)continue;
+    if(/^[-•↳]/.test(l)&&last){last.subs.push(l.replace(/^[-•↳]\s*/,''));continue}
+    const m=l.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(?:(\d{1,2}[:h]\d{2})(?:\s*[–-]\s*(\d{1,2}[:h]\d{2}))?\s+)?(.+)$/);if(!m){last=null;continue}
+    let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):Y;const mo=+m[2];if(!m[3]&&mo<now.getMonth()+1-6)y++;
+    const hm=t=>t?t.replace('h',':').padStart(5,'0'):'';let rest=m[6],notes='',place='';
+    const ni=rest.indexOf(' // ');if(ni>=0){notes=rest.slice(ni+4).trim();rest=rest.slice(0,ni)}
+    const pi=rest.lastIndexOf(' @ ');if(pi>=0){place=rest.slice(pi+3).trim();rest=rest.slice(0,pi)}
+    last={date:y+'-'+pad(mo)+'-'+pad(+m[1]),time:m[4]?hm(m[4])+(m[5]?'–'+hm(m[5]):''):'',text:rest.trim(),place,notes,subs:[]};out.push(last)}
+  return out}
+async function ensureWeek(id){watch(id);for(let i=0;i<30&&!W[id]&&!miss[id];i++)await new Promise(r=>setTimeout(r,100));
+  if(!W[id]){const m=monOf(id);W[id]=blank(m,W[wid(add(m,-7))]);miss[id]=false}return W[id]}
+function insertItem(its,item){const o=ord(item.time);const fs=its.findIndex(x=>x.kind==='star');let pos=fs>=0?fs:its.length;
+  if(o!=null)for(let j=0;j<its.length;j++){const x=its[j];if(x.kind!=='')continue;const ox=ord(x.time);if(ox!=null&&ox>o){pos=j;break}}
+  its.splice(pos,0,item);return pos}
+async function addAgenda(list){const before=snapAll();const touched=new Set();let n=0;
+  for(const e of list){const id=wid(parse(e.date));const w=await ensureWeek(id);const d=w.days.find(x=>x.date===e.date);if(!d)continue;
+    const item={id:uid(),time:e.time,text:e.text,done:false,kind:'',place:e.place,travel:'',notes:e.notes};if(e.time&&HERE==='BR')item.tz='BR';
+    let pos=insertItem(d.items,item);n++;
+    for(const s of e.subs){d.items.splice(++pos,0,{id:uid(),time:'',text:s,done:false,kind:'sub',place:'',travel:'',notes:''});n++}
+    touched.add(id)}
+  for(const id of touched)save(id);
+  const wk={};for(const id of touched)wk[id]=before.W[id]||null;undoSnap={ch:{},wk};
+  for(const id in wk)if(!wk[id])delete wk[id];
+  return n}
+function openAgenda(){G={agenda:true};gf.innerHTML=`<h3>Colar entradas</h3><p class="st" style="margin:0">Uma por linha: dia/mês, hora (opcional) e o que é. Use <b>@</b> para o lugar e <b>//</b> para notas. Linha começando com <b>-</b> vira sub-item da de cima.</p><textarea id="g-ag" rows="10" style="font-size:16px" placeholder="24/12 17:00 Missa @ Paróquia&#10;24/12 20:00 Ceia na Ana"></textarea><p class="st" id="g-agp" style="margin:0"></p><div class="sacts"><button type="button" class="pill" data-gx="cancel">Cancelar</button><button class="big" type="submit">Pôr na agenda</button></div>`;gsh.classList.add('open');setTimeout(()=>gf.querySelector('#g-ag')?.focus(),60)}
+gf.addEventListener('input',e=>{if(!G?.agenda||e.target.id!=='g-ag')return;const L=parseAgenda(e.target.value);gf.querySelector('#g-agp').textContent=L.length?`${L.length} entrada(s): `+L.map(x=>fmtD(x.date)+(x.time?' '+x.time:'')).join(', '):''});
+gf.addEventListener('submit',async e=>{if(!G?.agenda)return;e.preventDefault();e.stopImmediatePropagation();const L=parseAgenda(gf.querySelector('#g-ag').value);
+  if(!L.length){gf.querySelector('#g-agp').textContent='Não reconheci nenhuma linha. Comece cada uma com o dia, por exemplo 24/12.';return}
+  const n=await addAgenda(L);gsh.classList.remove('open');G=null;const first=L.map(x=>x.date).sort()[0];view=wid(parse(first));sel=first===key(today())?null:first;setTab('hoje');render();showUndo(n+' entrada(s) na agenda.')},true);
+app.addEventListener('click',e=>{if(e.target.closest('[data-agpaste]')){e.stopPropagation();openAgenda()}},true);
+// Repeat options: skip full/new moon days
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nomoon]');if(!b||!S)return;e.preventDefault();e.stopImmediatePropagation();
+  if(S.rule){readRule();S.nomoon=!S.nomoon;drawRule()}else{readSheet();S.nomoon=!S.nomoon;drawSheet()}},true);
+const moonChip=()=>`<div style="margin-top:8px"><span class="lb">Nos dias de lua cheia e lua nova 🌕🌑</span><div class="chips"><button type="button" data-nomoon="1" class="${S.nomoon?'':'on'}">Repetir também</button><button type="button" data-nomoon="1" class="${S.nomoon?'on':''}">Pular</button></div></div>`;
 
 function shopCard(w){const view=wid(parse(w.start));return `<div class="card yel list" data-drop="shop" data-w="${view}"><div class="hd"><h3>COMPRAS</h3>${w.shop.some(x=>x.done)?`<button class="mini" data-act="clearshop" data-w="${view}" title="Tirar os comprados da lista" style="width:auto;padding:0 10px;font-size:14px">limpar</button>`:''}</div><ul class="rows">${w.shop.map((x,i)=>listRow(x,`shop.${i}`,view)).join('')}</ul>${quick(view,'shop','Adicionar à lista…')}<p class="hint">Comprou? Marque e o item entra na despensa.</p></div>`}
 function openRule(rid,k){const r=RP.rules.find(x=>x.id===rid);if(!r)return;const hm=String(r.time||'').match(/^(\d{1,2}:\d{2})(?:\s*[–-]\s*(\d{1,2}:\d{2}))?$/);
-  S={rule:rid,occ:k,text:r.text,tz:r.tz||'UK',place:r.place||'',notes:r.notes||'',kind:r.kind||'',freq:r.freq,until:r.end||'',t1:hm?hm[1].padStart(5,'0'):'',t2:hm&&hm[2]?hm[2].padStart(5,'0'):'',after:!occurs(r,k)};drawRule();sheet.classList.add('open')}
+  S={rule:rid,occ:k,text:r.text,tz:r.tz||'UK',place:r.place||'',notes:r.notes||'',kind:r.kind||'',freq:r.freq,until:r.end||'',nomoon:!!r.nomoon,t1:hm?hm[1].padStart(5,'0'):'',t2:hm&&hm[2]?hm[2].padStart(5,'0'):'',after:!occurs(r,k)};drawRule();sheet.classList.add('open')}
 function drawRule(){const r=RP.rules.find(x=>x.id===S.rule);const dt=parse(S.occ);sf.className='pur';
   if(S.after){const n=countOcc(r),u=FUNIT[r.freq];sf.innerHTML=`<h3>${esc(r.text)}</h3><p style="margin:0">Foi ${esc(FREQ[r.freq])} por ${n} ${n===1?u[0]:u[1]}, de ${fmtD(r.start)} até ${fmtD(r.end)}. Precisa renovar ou fazer algo?</p><label><span class="lb">Continuar até (nova data final, ou deixe vazio pra repetir sem fim)</span><input type="date" id="r-until" value=""></label><div class="sacts"><button type="button" class="pill" data-rs="close">Não, pode encerrar</button><button type="button" class="big" data-rs="renew">Continuar repetindo</button></div><button type="button" class="pill" data-rs="cancel">Fechar</button>`;return}
   sf.innerHTML=`<h3>↻ ${esc(r.text)}</h3><p class="st" style="margin:0">Repete ${esc(FREQ[r.freq])} desde ${fmtD(r.start)}${r.end?' até '+fmtD(r.end):''}. Mudanças aqui valem pra série toda.</p>
   <label><span class="lb">O quê</span><input id="r-text" value="${esc(S.text)}"></label>
   <div class="trow"><input type="time" id="r-t1" value="${esc(S.t1)}" aria-label="Começa"><span>até</span><input type="time" id="r-t2" value="${esc(S.t2)}" aria-label="Termina"></div>${tzChips(S.tz)}
   <div><span class="lb">Repetir</span><div class="chips">${Object.entries(FREQ).map(([v,l])=>`<button type="button" data-rf="${v}" class="${S.freq===v?'on':''}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div></div>
-  <label><span class="lb">Até quando? (opcional)</span><input type="date" id="r-until" value="${esc(S.until)}"></label>
+  <label><span class="lb">Até quando? (opcional)</span><input type="date" id="r-until" value="${esc(S.until)}"></label>${moonChip()}
   <label><span class="lb">Onde? (opcional)</span><input id="r-place" value="${esc(S.place)}"></label>
   <label><span class="lb">Notas (opcional)</span><textarea id="r-notes" rows="2">${esc(S.notes)}</textarea></label>
   <div class="sacts"><button type="button" class="danger" data-rs="delall">Apagar a série</button><button type="button" class="pill" data-rs="skip">Pular só ${dt.getDate()}/${dt.getMonth()+1}</button><button class="big" type="submit">Salvar</button></div><button type="button" class="pill" data-rs="cancel">Cancelar</button>`}
@@ -1255,7 +1293,7 @@ function ruleClick(b){readRule();const r=RP.rules.find(x=>x.id===S.rule);if(!r)r
   else if(a==='renew'){r.end=S.until||'';r.closed=false}
   saveRepeat();closeSheet()}
 function ruleSubmit(){readRule();const r=RP.rules.find(x=>x.id===S.rule);if(!r)return closeSheet();if(!S.text.trim())return;
-  if(S.tz==='BR')r.tz='BR';else delete r.tz;Object.assign(r,{text:S.text.trim(),time:S.t1?S.t1+(S.t2?'–'+S.t2:''):'',freq:S.freq,end:S.until||'',place:S.place.trim(),notes:S.notes.trim()});if(r.end)r.closed=false;saveRepeat();closeSheet()}
+  if(S.tz==='BR')r.tz='BR';else delete r.tz;Object.assign(r,{text:S.text.trim(),time:S.t1?S.t1+(S.t2?'–'+S.t2:''):'',freq:S.freq,end:S.until||'',place:S.place.trim(),notes:S.notes.trim()});if(S.nomoon)r.nomoon=true;else delete r.nomoon;if(r.end)r.closed=false;saveRepeat();closeSheet()}
 async function exportAll(){const sts=[...document.querySelectorAll('.exp-st')],boxes=[...document.querySelectorAll('.exp-box')],say=m=>sts.forEach(x=>x.textContent=m);
   if(!db){say('Sem conexão com os dados agora. Abra o app com internet e tente de novo.');return}
   say('Juntando os dados…');
