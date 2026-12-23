@@ -716,7 +716,7 @@ function render(){
   needRender=false;
   watch(view);
   const w=W[view],tk=key(today()),tm=key(add(today(),1)),cur=wid(today());
-  const navH=`<div class="nav"><button class="pill ic" data-act="prev" aria-label="Semana anterior">‹</button><button class="pill" data-act="cur" ${view===cur?'disabled style="opacity:.35"':''}>Hoje</button><button class="pill ic" data-act="next" aria-label="Próxima semana">›</button><button class="pill ic" data-act="zoom-" aria-label="Diminuir tamanho" style="font-size:14px">A−</button><button class="pill ic" data-act="zoom+" aria-label="Aumentar tamanho" style="font-size:19px">A+</button><button class="pill ${edit?'on':''}" data-act="edit">${edit?'Pronto':'Editar'}</button><button class="pill" data-agpaste="1">Colar entradas</button><span class="st" id="st">${esc(status)}</span></div>`;
+  const navH=`<div class="nav"><button class="pill ic" data-act="prev" aria-label="Semana anterior">‹</button><button class="pill" data-act="cur" ${view===cur?'disabled style="opacity:.35"':''}>Hoje</button><button class="pill ic" data-act="next" aria-label="Próxima semana">›</button><button class="pill ic" data-act="zoom-" aria-label="Diminuir tamanho" style="font-size:14px">A−</button><button class="pill ic" data-act="zoom+" aria-label="Aumentar tamanho" style="font-size:19px">A+</button><button class="pill ${edit?'on':''}" data-act="edit">${edit?'Pronto':'Editar'}</button><button class="pill" data-agpaste="1">Colar entradas</button><button class="pill" data-dedup="1">Tirar repetidos</button><span class="st" id="st">${esc(status)}</span></div>`;
   let h=`<header><h1>ROTINA</h1><div class="wk"><b>SEMANA ${wnum(view)}</b><b>${esc(fmtRange(w||{start:key(monOf(view))})).toUpperCase()}</b><span>${esc(w?.city||'Londres')} · planejamento semanal</span>${navH}</div></header>`;
   if(!w){
     const mon=monOf(view),pseudo={days:[...Array(7)].map((_,i)=>({date:key(add(mon,i))}))};
@@ -1249,6 +1249,7 @@ function insertItem(its,item){const o=ord(item.time);const fs=its.findIndex(x=>x
   its.splice(pos,0,item);return pos}
 async function addAgenda(list){const before=snapAll();const touched=new Set();let n=0;
   for(const e of list){const id=wid(parse(e.date));const w=await ensureWeek(id);const d=w.days.find(x=>x.date===e.date);if(!d)continue;
+    if(d.items.some(x=>x.kind!=='sub'&&dupKey(x)===dupKey(e)))continue;
     const item={id:uid(),time:e.time,text:e.text,done:false,kind:'',place:e.place,travel:'',notes:e.notes};if(e.time&&HERE==='BR')item.tz='BR';
     let pos=insertItem(d.items,item);n++;
     for(const s of e.subs){d.items.splice(++pos,0,{id:uid(),time:'',text:s,done:false,kind:'sub',place:'',travel:'',notes:''});n++}
@@ -1259,14 +1260,32 @@ async function addAgenda(list){const before=snapAll();const touched=new Set();le
   return n}
 function openAgenda(){G={agenda:true};gf.innerHTML=`<h3>Colar entradas</h3><p class="st" style="margin:0">Uma por linha: dia/mês, hora (opcional) e o que é. Use <b>@</b> para o lugar e <b>//</b> para notas. Linha começando com <b>-</b> vira sub-item da de cima.</p><textarea id="g-ag" rows="10" style="font-size:16px" placeholder="24/12 17:00 Missa @ Paróquia&#10;24/12 20:00 Ceia na Ana"></textarea><p class="st" id="g-agp" style="margin:0"></p><div class="sacts"><button type="button" class="pill" data-gx="cancel">Cancelar</button><button class="big" type="submit">Pôr na agenda</button></div>`;gsh.classList.add('open');setTimeout(()=>gf.querySelector('#g-ag')?.focus(),60)}
 gf.addEventListener('input',e=>{if(!G?.agenda||e.target.id!=='g-ag')return;const L=parseAgenda(e.target.value);gf.querySelector('#g-agp').textContent=L.length?`${L.length} entrada(s): `+L.map(x=>fmtD(x.date)+(x.time?' '+x.time:'')).join(', '):''});
-gf.addEventListener('submit',async e=>{if(!G?.agenda)return;e.preventDefault();e.stopImmediatePropagation();const L=parseAgenda(gf.querySelector('#g-ag').value);
+let agBusy=false;
+gf.addEventListener('submit',async e=>{if(!G?.agenda)return;e.preventDefault();e.stopImmediatePropagation();if(agBusy)return;const L=parseAgenda(gf.querySelector('#g-ag').value);
   if(!L.length){gf.querySelector('#g-agp').textContent='Não reconheci nenhuma linha. Comece cada uma com o dia, por exemplo 24/12.';return}
-  const n=await addAgenda(L);gsh.classList.remove('open');G=null;const first=L.map(x=>x.date).sort()[0];view=wid(parse(first));sel=first===key(today())?null:first;setTab('hoje');render();showUndo(n+' entrada(s) na agenda.')},true);
+  agBusy=true;const sb=gf.querySelector('[type=submit]');if(sb){sb.disabled=true;sb.textContent='Pondo…'}
+  let n=0;try{n=await addAgenda(L)}finally{agBusy=false}gsh.classList.remove('open');G=null;const first=L.map(x=>x.date).sort()[0];view=wid(parse(first));sel=first===key(today())?null:first;setTab('hoje');render();showUndo(n?n+' entrada(s) na agenda.':'Essas entradas já estavam na agenda.')},true);
 app.addEventListener('click',e=>{if(e.target.closest('[data-agpaste]')){e.stopPropagation();openAgenda()}},true);
 // Repeat options: skip full/new moon days
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nomoon]');if(!b||!S)return;e.preventDefault();e.stopImmediatePropagation();
   if(S.rule){readRule();S.nomoon=!S.nomoon;drawRule()}else{readSheet();S.nomoon=!S.nomoon;drawSheet()}},true);
 const moonChip=()=>`<div style="margin-top:8px"><span class="lb">Nos dias de lua cheia e lua nova 🌕🌑</span><div class="chips"><button type="button" data-nomoon="1" class="${S.nomoon?'':'on'}">Repetir também</button><button type="button" data-nomoon="1" class="${S.nomoon?'on':''}">Pular</button></div></div>`;
+
+// Tirar repetidos: same day + time + text -> keep one, merge ticks/notes/sub-items
+const normT=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const dupKey=x=>normT(x.time)+'|'+normT(x.text);
+function dedupDay(d){const its=d.items||[];const groups=[];for(const x of its){if(x.kind==='sub'&&groups.length)groups[groups.length-1].subs.push(x);else groups.push({m:x,subs:[]})}
+  const seen=new Map();const keep=[];let gone=0;
+  for(const g of groups){const k=dupKey(g.m);const f=seen.get(k);if(!f||!normT(g.m.text)){seen.set(k,g);keep.push(g);continue}
+    gone++;const a=f.m,b=g.m;a.done=!!(a.done||b.done);for(const fl of ['place','notes','travel','from','hours','tz','plan'])if(!a[fl]&&b[fl])a[fl]=b[fl];
+    for(const sb of g.subs){const t=f.subs.find(x=>normT(x.text)===normT(sb.text));if(t){t.done=!!(t.done||sb.done)}else f.subs.push(sb)}}
+  if(gone)d.items=keep.flatMap(g=>[g.m,...g.subs]);return gone}
+let ddBusy=false;
+async function dedupAll(){if(ddBusy)return;ddBusy=true;try{const base=today();for(let i=-7;i<=21;i+=7)await ensureWeek(wid(add(base,i)));
+  const before=snapAll();let n=0;const wk={};
+  for(const id in W){const w=W[id];if(!w?.days)continue;let c=0;for(const d of w.days)c+=dedupDay(d);if(c){n+=c;wk[id]=before.W[id];save(id)}}
+  render();if(n){undoSnap={ch:{},wk};showUndo(n+' repetido(s) tirado(s).')}else showUndo('Não achei nada repetido.')}finally{ddBusy=false}}
+app.addEventListener('click',e=>{if(e.target.closest('[data-dedup]')){e.stopPropagation();dedupAll()}},true);
 
 function shopCard(w){const view=wid(parse(w.start));return `<div class="card yel list" data-drop="shop" data-w="${view}"><div class="hd"><h3>COMPRAS</h3>${w.shop.some(x=>x.done)?`<button class="mini" data-act="clearshop" data-w="${view}" title="Tirar os comprados da lista" style="width:auto;padding:0 10px;font-size:14px">limpar</button>`:''}</div><ul class="rows">${w.shop.map((x,i)=>listRow(x,`shop.${i}`,view)).join('')}</ul>${quick(view,'shop','Adicionar à lista…')}<p class="hint">Comprou? Marque e o item entra na despensa.</p></div>`}
 function openRule(rid,k){const r=RP.rules.find(x=>x.id===rid);if(!r)return;const hm=String(r.time||'').match(/^(\d{1,2}:\d{2})(?:\s*[–-]\s*(\d{1,2}:\d{2}))?$/);
