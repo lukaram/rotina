@@ -1343,6 +1343,6 @@ render();
 })();
 }
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});(()=>{const V='1798044792';let want=false;const busy=()=>{const a=document.activeElement;return (a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!!document.querySelector('.open,dialog[open]')};const go=()=>{if(want&&!busy()&&navigator.onLine!==false){localStorage.setItem('rotina:upd',want);location.reload()}};const chk=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==V&&localStorage.getItem('rotina:upd')!==j.v){want=j.v;navigator.serviceWorker?.getRegistration().then(g=>g&&g.update()).catch(()=>{});setTimeout(go,800)}}catch(e){}};chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){want?go():chk()}});setInterval(()=>{want?go():chk()},300000);document.addEventListener('focusout',()=>setTimeout(go,1500));})();</script>
 </body>
 </html>
